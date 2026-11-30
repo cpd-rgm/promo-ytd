@@ -21,8 +21,17 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - uses: actions/upload-pages-artifact@v3
+      # v4 (1-Dec-26): with v3 the deploy step kept failing "No artifacts named
+      # github-pages were found" on this ~350 MB site (photos), 5 of the last 8 runs.
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: .
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # the artifact can take a moment to register after a large upload: wait, retry once
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 90
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
